@@ -1,0 +1,36 @@
+# Compiled class files
+target/
+*.class
+
+# Log files
+*.log
+log/
+
+# Package Files
+*.jar
+*.war
+*.ear
+
+# Maven
+# Generated directory
+**/target/
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+
+# OS generated files
+.DS_Store
+Thumbs.db
+
+# Spring Boot specific
+# External configuration directory
+config/
+!config/application.yml
+
+# H2 Database files
+data/*.mv.db
+data/*.trace.db

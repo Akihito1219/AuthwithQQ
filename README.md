@@ -22,7 +22,7 @@
 
 | 配置项 | 描述 | 默认值 |
 | :--- | :--- | :--- |
-| `server.port` | 应用运行端口 | `8080` |
+| `server.port` | 应用运行端口 | `8081` |
 | `spring.datasource.url` | H2 数据库文件路径 | `jdbc:h2:file:./data/mc_qq_binding` |
 | `spring.h2.console.enabled` | 是否启用 H2 Console | `true` |
 | `spring.h2.console.path` | H2 Console 访问路径 | `/h2-console` |
@@ -129,3 +129,22 @@ curl -X POST "http://localhost:8080/api/verifyAndBind" \
 本项目已移除 WebHook 推送机制，改为由 MC 服务器端主动轮询查询绑定状态，以避免额外的端口占用。
 
 MC 服务器插件应定时调用 **GET /api/getBindingStatus** 接口来查询玩家的绑定状态。当 `bound` 字段变为 `true` 时，表示绑定成功。
+
+## 管理界面与数据库访问
+
+### 1. 管理界面
+
+项目提供了一个简单的管理界面，用于查看、添加和删除 MC 玩家与 QQ ID 的绑定记录。
+
+*   **路径:** `http://localhost:8081/admin/bindingList` (假设端口为 8081)
+*   **认证:** HTTP Basic Authentication
+*   **默认凭证:** 用户名 `admin`，密码 `adminpass` (建议在 `config/application.yml` 中配置 `spring.security.user.name` 和 `spring.security.user.password` 来覆盖默认值)
+
+### 2. H2 数据库控制台
+
+如果 `spring.h2.console.enabled` 为 `true` (默认)，可以访问 H2 数据库控制台进行数据查看和管理。
+
+*   **路径:** `http://localhost:8081/h2-console` (假设端口为 8081)
+*   **JDBC URL:** `jdbc:h2:file:./data/mc_qq_binding` (默认值)
+*   **用户名:** `sa` (默认值)
+*   **密码:** (空)

@@ -22,9 +22,7 @@ public class AuthwithQqApplication {
     private static final String CONFIG_PATH = "config/application.yml";
     private static final String DEFAULT_CONFIG_CONTENT = """
 server:
-  port: 8080
-  notification:
-    url: http://localhost:8081/api/executeCommand
+  port: 8081
 
 spring:
   datasource:
@@ -33,6 +31,11 @@ spring:
     console:
       enabled: true
       path: /h2-console
+  security:
+    user:
+      name: admin
+      password: adminpass
+      roles: ADMIN
 
 auth:
   binding:
