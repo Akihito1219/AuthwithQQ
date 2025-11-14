@@ -1,0 +1,11 @@
+com\qq\mc\auth\controller\BindingController.class
+com\qq\mc\auth\entity\BindingCode.class
+com\qq\mc\auth\repository\PlayerBindingRepository.class
+com\qq\mc\auth\dto\BindingStatusResponse.class
+com\qq\mc\auth\dto\BindingStatusResponse$BindingStatusResponseBuilder.class
+com\qq\mc\auth\service\BindingService.class
+com\qq\mc\auth\dto\VerifyRequest.class
+com\qq\mc\auth\repository\BindingCodeRepository.class
+com\qq\mc\auth\entity\PlayerBinding.class
+com\qq\mc\auth\service\ServerNotificationService.class
+com\qq\mc\auth\AuthwithQqApplication.class
