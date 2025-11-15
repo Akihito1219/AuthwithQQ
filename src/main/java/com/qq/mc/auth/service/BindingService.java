@@ -177,7 +177,7 @@ public class BindingService {
             return playerBindingRepository.findAll();
         }
         String searchParam = "%" + query.trim() + "%";
-        return playerBindingRepository.findByMcNameLikeIgnoreCaseOrQqIdLike(searchParam, searchParam);
+        return playerBindingRepository.searchAllStringFields(searchParam);
     }
 
     /**

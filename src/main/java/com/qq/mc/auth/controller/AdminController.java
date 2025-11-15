@@ -59,12 +59,28 @@ public class AdminController {
 
         try (java.io.PrintWriter writer = response.getWriter()) {
             // CSV Header
-            writer.println("MC Player Name,QQ ID,Bind Date");
+            writer.println("MC Player Name,QQ ID,QQ Nickname,Student ID,Name,School,Grade,College,Major,Is Member,Position,Bind Date");
 
             // CSV Data
             for (PlayerBinding binding : bindings) {
                 String bindDateStr = binding.getBindDate() != null ? binding.getBindDate().format(formatter) : "";
-                writer.printf("%s,%s,%s\n", binding.getMcName(), binding.getQqId(), bindDateStr);
+                String studentIdStr = binding.getStudentId() != null ? binding.getStudentId().toString() : "";
+                String isMemberStr = binding.getIsMember() != null ? binding.getIsMember().toString() : "";
+                
+                writer.printf("%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
+                    binding.getMcName(),
+                    binding.getQqId(),
+                    binding.getQqNickname() != null ? binding.getQqNickname() : "",
+                    studentIdStr,
+                    binding.getName() != null ? binding.getName() : "",
+                    binding.getSchool() != null ? binding.getSchool() : "",
+                    binding.getGrade() != null ? binding.getGrade() : "",
+                    binding.getCollege() != null ? binding.getCollege() : "",
+                    binding.getMajor() != null ? binding.getMajor() : "",
+                    isMemberStr,
+                    binding.getPosition() != null ? binding.getPosition() : "",
+                    bindDateStr
+                );
             }
         }
     }
@@ -141,13 +157,44 @@ public class AdminController {
             String trimmedLine = line.trim();
             if (trimmedLine.isEmpty()) continue;
 
-            String[] parts = trimmedLine.split(",", 2);
-            if (parts.length == 2) {
+            // 期望格式: MC玩家名,QQID,QQ昵称,学号(整数),姓名,学校,年级,学院,专业,是否成员(true/false),职位
+            String[] parts = trimmedLine.split(",", -1); // -1 ensures trailing empty strings are included
+            
+            // 至少需要 MC Name 和 QQ ID (parts.length >= 2)
+            if (parts.length >= 2) {
                 String mcName = parts[0].trim();
                 String qqId = parts[1].trim();
+                
                 if (!mcName.isEmpty() && !qqId.isEmpty()) {
-                    // bindDate 将在 service 层设置
-                    bindingsToAdd.add(new PlayerBinding(mcName, qqId, null));
+                    PlayerBinding newBinding = new PlayerBinding(mcName, qqId, null);
+                    
+                    try {
+                        // 字段索引: 2=qqNickname, 3=studentId, 4=name, 5=school, 6=grade, 7=college, 8=major, 9=isMember, 10=position
+                        
+                        if (parts.length > 2 && !parts[2].trim().isEmpty()) newBinding.setQqNickname(parts[2].trim());
+                        
+                        if (parts.length > 3 && !parts[3].trim().isEmpty()) {
+                            newBinding.setStudentId(Integer.parseInt(parts[3].trim()));
+                        }
+                        
+                        if (parts.length > 4 && !parts[4].trim().isEmpty()) newBinding.setName(parts[4].trim());
+                        if (parts.length > 5 && !parts[5].trim().isEmpty()) newBinding.setSchool(parts[5].trim());
+                        if (parts.length > 6 && !parts[6].trim().isEmpty()) newBinding.setGrade(parts[6].trim());
+                        if (parts.length > 7 && !parts[7].trim().isEmpty()) newBinding.setCollege(parts[7].trim());
+                        if (parts.length > 8 && !parts[8].trim().isEmpty()) newBinding.setMajor(parts[8].trim());
+                        
+                        if (parts.length > 9 && !parts[9].trim().isEmpty()) {
+                            newBinding.setIsMember(Boolean.parseBoolean(parts[9].trim()));
+                        }
+                        
+                        if (parts.length > 10 && !parts[10].trim().isEmpty()) newBinding.setPosition(parts[10].trim());
+                        
+                        bindingsToAdd.add(newBinding);
+                        
+                    } catch (NumberFormatException e) {
+                        // 忽略格式错误的行，继续处理下一行
+                        System.err.println("Skipping batch line due to format error: " + trimmedLine);
+                    }
                 }
             }
         }

@@ -46,8 +46,12 @@
                 <th>QQ 昵称</th>
                 <th>姓名</th>
                 <th>学号</th>
-                <th>学校/学院/专业/年级</th>
-                <th>成员/职位</th>
+                <th>学校</th>
+                <th>学院</th>
+                <th>专业</th>
+                <th>年级</th>
+                <th>是否成员</th>
+                <th>职位</th>
                 <th>绑定日期</th>
                 <th>操作</th>
             </tr>
@@ -60,8 +64,12 @@
                 <td th:text="${binding.qqNickname}">QQ Nickname</td>
                 <td th:text="${binding.name}">Name</td>
                 <td th:text="${binding.studentId}">123456</td>
-                <td th:text="${binding.school} + '/' + ${binding.college} + '/' + ${binding.major} + '/' + ${binding.grade}">School/College/Major/Grade</td>
-                <td th:text="${binding.isMember} ? '是' : '否' + '/' + ${binding.position}">Yes/Position</td>
+                <td th:text="${binding.school}">School</td>
+                <td th:text="${binding.college}">College</td>
+                <td th:text="${binding.major}">Major</td>
+                <td th:text="${binding.grade}">Grade</td>
+                <td th:text="${binding.isMember} ? '是' : '否'">Yes/No</td>
+                <td th:text="${binding.position}">Position</td>
                 <td th:text="${#temporals.format(binding.bindDate, 'yyyy-MM-dd HH:mm:ss')}">2023-01-01 10:00:00</td>
                 <td>
                     <!-- 修改按钮 -->
