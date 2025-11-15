@@ -51,15 +51,20 @@ public class AdminController {
      */
     @GetMapping("/bindings/export")
     public void exportBindings(HttpServletResponse response) throws IOException {
-        response.setContentType("text/csv");
+        // 设置 Content-Type 和字符集为 UTF-8
+        response.setContentType("text/csv;charset=UTF-8");
         response.setHeader("Content-Disposition", "attachment; filename=\"player_bindings.csv\"");
 
         List<PlayerBinding> bindings = bindingService.getAllBindings();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-        try (java.io.PrintWriter writer = response.getWriter()) {
+        // 使用 OutputStreamWriter 确保 UTF-8 编码，并写入 BOM
+        try (java.io.OutputStreamWriter writer = new java.io.OutputStreamWriter(response.getOutputStream(), java.nio.charset.StandardCharsets.UTF_8)) {
+            // 写入 UTF-8 BOM (可选，但有助于 Excel 识别中文)
+            writer.write('\ufeff');
+            
             // CSV Header
-            writer.println("MC Player Name,QQ ID,QQ Nickname,Student ID,Name,School,Grade,College,Major,Is Member,Position,Bind Date");
+            writer.write("MC Player Name,QQ ID,QQ Nickname,Student ID,Name,School,Grade,College,Major,Is Member,Position,Bind Date\n");
 
             // CSV Data
             for (PlayerBinding binding : bindings) {
@@ -67,7 +72,7 @@ public class AdminController {
                 String studentIdStr = binding.getStudentId() != null ? binding.getStudentId().toString() : "";
                 String isMemberStr = binding.getIsMember() != null ? binding.getIsMember().toString() : "";
                 
-                writer.printf("%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
+                writer.write(String.format("%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s\n",
                     binding.getMcName(),
                     binding.getQqId(),
                     binding.getQqNickname() != null ? binding.getQqNickname() : "",
@@ -80,7 +85,7 @@ public class AdminController {
                     isMemberStr,
                     binding.getPosition() != null ? binding.getPosition() : "",
                     bindDateStr
-                );
+                ));
             }
         }
     }
