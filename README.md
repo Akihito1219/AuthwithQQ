@@ -136,9 +136,55 @@ MC 服务器插件应定时调用 **GET /api/getBindingStatus** 接口来查询�
 
 项目提供了一个简单的管理界面，用于查看、添加和删除 MC 玩家与 QQ ID 的绑定记录。
 
-*   **路径:** `http://localhost:8081/admin/bindingList` (假设端口为 8081)
+*   **路径:** `http://localhost:8081/admin/bindings` (假设端口为 8081)
 *   **认证:** HTTP Basic Authentication
-*   **默认凭证:** 用户名 `admin`，密码 `adminpass` (建议在 `config/application.yml` 中配置 `spring.security.user.name` 和 `spring.security.user.password` 来覆盖默认值)
+*   **默认凭证:** 
+    - 用户名: `admin`
+    - 密码: 应用启动时自动生成（见下方说明）
+
+#### 自动密码生成机制
+
+应用首次启动时，会自动生成一个随机密码并保存到 `config/application.yml` 文件中：
+
+1. **首次启动**: 应用会生成一个 16 位的随机密码（仅包含大小写字母和数字，避免 YAML 解析问题）
+2. **密码显示**: 密码会通过日志输出显示在控制台，格式如下：
+   ```
+   ══════════════════════════════════════════════════════════════════════════════
+   ║ 🔐 ADMIN CREDENTIALS GENERATED 🔐
+   ══════════════════════════════════════════════════════════════════════════════
+   ║ Username: admin
+   ║ Password: HH0mbKZ85h85ohhX
+   ║
+   ║ ⚠️  IMPORTANT NOTES:
+   ║    • Please save this password immediately!
+   ║    • Do NOT modify the password in config/application.yml
+   ║    • To reset the password: DELETE config/application.yml and restart
+   ║    • 请立即保存此密码！
+   ║    • 请勿手动修改配置文件中的密码！
+   ║    • 重置密码：删除 config/application.yml 并重启应用
+   ══════════════════════════════════════════════════════════════════════════════
+   ```
+
+3. **后续启动**: 应用将使用保存的密码，无需重新生成
+4. **重置密码**: 若需重新生成密码，只需删除 `config/application.yml` 文件并重启应用
+
+**安全特性：**
+- ✅ 密码在文件中使用 `{noop}` 前缀存储，表示明文密码（仅用于简单应用场景）
+- ✅ 密码文件中包含警告注释，提示用户勿手动修改
+- ✅ 每次生成的密码都是独立的随机值
+- ✅ 密码仅包含字母和数字，避免 YAML 解析问题
+
+#### 如何登录
+
+使用浏览器访问管理界面时，会弹出 HTTP Basic Authentication 对话框，输入：
+- **用户名**: `admin`
+- **密码**: 首次启动时生成的密码（从启动日志中查看）
+
+或使用 curl 命令测试：
+```bash
+# 替换 PASSWORD 为实际密码
+curl -u admin:PASSWORD http://localhost:8081/admin/bindings
+```
 
 ### 2. H2 数据库控制台
 
