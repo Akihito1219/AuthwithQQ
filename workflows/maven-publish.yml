@@ -1,0 +1,30 @@
+name: Java CI Build
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    branches:
+      - '**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'          
+      - name: Build with Maven
+        run: mvn clean package
+      - name: Upload JAR Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          path: target/AuthwithQQ-0.0.1-SNAPSHOT.jar
+          name: AuthwithQQ-jar
+          retention-days: 90
