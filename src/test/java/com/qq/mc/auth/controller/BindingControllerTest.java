@@ -3,6 +3,7 @@ package com.qq.mc.auth.controller;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.qq.mc.auth.dto.BindingStatusResponse;
 import com.qq.mc.auth.dto.VerifyRequest;
+import com.qq.mc.auth.exception.BindingException;
 import com.qq.mc.auth.service.BindingService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +14,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -94,28 +97,68 @@ public class BindingControllerTest {
         request.setCode(TEST_CODE);
         request.setQqId(QQ_ID);
 
-        when(bindingService.verifyAndBind(any(VerifyRequest.class))).thenReturn(true);
+        doNothing().when(bindingService).verifyAndBind(any(VerifyRequest.class));
 
         mockMvc.perform(post("/api/verifyAndBind")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true));
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.errorCode").doesNotExist());
     }
 
     @Test
-    void verifyAndBind_Failure() throws Exception {
+    void verifyAndBind_InvalidCode() throws Exception {
         VerifyRequest request = new VerifyRequest();
         request.setCode(TEST_CODE);
         request.setQqId(QQ_ID);
 
-        when(bindingService.verifyAndBind(any(VerifyRequest.class))).thenReturn(false);
+        doThrow(BindingException.invalidCode())
+                .when(bindingService).verifyAndBind(any(VerifyRequest.class));
 
         mockMvc.perform(post("/api/verifyAndBind")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false));
+                .andExpect(status().isBadRequest()) // 400
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.errorCode").value("INVALID_CODE"))
+                .andExpect(jsonPath("$.errorMessage").exists());
+    }
+
+    @Test
+    void verifyAndBind_McIdAlreadyBound() throws Exception {
+        VerifyRequest request = new VerifyRequest();
+        request.setCode(TEST_CODE);
+        request.setQqId(QQ_ID);
+
+        doThrow(BindingException.mcidAlreadyBound())
+                .when(bindingService).verifyAndBind(any(VerifyRequest.class));
+
+        mockMvc.perform(post("/api/verifyAndBind")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict()) // 409
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.errorCode").value("MCID_ALREADY_BOUND"))
+                .andExpect(jsonPath("$.errorMessage").exists());
+    }
+
+    @Test
+    void verifyAndBind_QqIdAlreadyBound() throws Exception {
+        VerifyRequest request = new VerifyRequest();
+        request.setCode(TEST_CODE);
+        request.setQqId(QQ_ID);
+
+        doThrow(BindingException.qqidAlreadyBound())
+                .when(bindingService).verifyAndBind(any(VerifyRequest.class));
+
+        mockMvc.perform(post("/api/verifyAndBind")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isConflict()) // 409
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.errorCode").value("QQID_ALREADY_BOUND"))
+                .andExpect(jsonPath("$.errorMessage").exists());
     }
 
     @Test

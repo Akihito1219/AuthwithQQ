@@ -1,8 +1,10 @@
 package com.qq.mc.auth.service;
 
 import com.qq.mc.auth.dto.BindingStatusResponse;
+import com.qq.mc.auth.dto.PlayerInfoUpdateRequest;
 import com.qq.mc.auth.dto.VerifyRequest;
 import com.qq.mc.auth.entity.BindingCode;
+import com.qq.mc.auth.exception.BindingException;
 import com.qq.mc.auth.entity.PlayerBinding;
 import com.qq.mc.auth.repository.BindingCodeRepository;
 import com.qq.mc.auth.repository.PlayerBindingRepository;
@@ -87,15 +89,15 @@ public class BindingService {
     /**
      * 验证绑定码并完成绑定。
      * @param request 包含 code 和 qqId 的请求
-     * @return 绑定是否成功
+     * @throws BindingException 如果绑定失败
      */
     @Transactional
-    public boolean verifyAndBind(VerifyRequest request) {
+    public void verifyAndBind(VerifyRequest request) throws BindingException {
         Optional<BindingCode> codeOpt = bindingCodeRepository.findByCode(request.getCode());
 
         if (codeOpt.isEmpty()) {
-            // 绑定码不存在
-            return false;
+            // 绑定码不存在或已过期
+            throw BindingException.invalidCode();
         }
 
         BindingCode bindingCode = codeOpt.get();
@@ -104,16 +106,23 @@ public class BindingService {
         if (bindingCode.getExpiresAt().isBefore(LocalDateTime.now())) {
             // 绑定码已过期，删除它
             bindingCodeRepository.delete(bindingCode);
-            return false;
+            throw BindingException.invalidCode();
         }
 
         String mcName = bindingCode.getMcName();
 
-        // 检查 QQ ID 是否已被绑定
-        if (playerBindingRepository.findByQqId(request.getQqId()).isPresent()) {
-            // QQ ID 已绑定，删除临时码并返回失败
+        // 检查 MC ID 是否已被永久绑定 (MCID_ALREADY_BOUND)
+        if (playerBindingRepository.existsById(mcName)) {
+            // MC ID 已绑定，删除临时码并抛出异常
             bindingCodeRepository.delete(bindingCode);
-            return false;
+            throw BindingException.mcidAlreadyBound();
+        }
+
+        // 检查 QQ ID 是否已被永久绑定 (QQID_ALREADY_BOUND)
+        if (playerBindingRepository.findByQqId(request.getQqId()).isPresent()) {
+            // QQ ID 已绑定，删除临时码并抛出异常
+            bindingCodeRepository.delete(bindingCode);
+            throw BindingException.qqidAlreadyBound();
         }
 
         // 3. 成功后，将 mcName 和 qqId 写入永久绑定表
@@ -124,8 +133,6 @@ public class BindingService {
         bindingCodeRepository.delete(bindingCode);
 
         // 4. 移除服务器通知 (改为轮询模式)
-
-        return true;
     }
 
     /**
@@ -267,5 +274,84 @@ public class BindingService {
         playerBindingRepository.save(newBinding);
         
         return true;
+    }
+
+    /**
+     * QQ Bot 专用：更新玩家扩展信息。
+     * @param request 包含 qqId 和要更新的字段
+     * @throws BindingException 如果 QQ ID 未绑定或数据无效
+     */
+    @Transactional
+    public void updatePlayerInfo(PlayerInfoUpdateRequest request) throws BindingException {
+        if (request.getQqId() == null || request.getQqId().isEmpty()) {
+            throw BindingException.invalidData();
+        }
+
+        PlayerBinding binding = playerBindingRepository.findByQqId(request.getQqId())
+                .orElseThrow(BindingException::qqidNotBound);
+
+        // 仅更新非空字段
+        if (request.getQqNickname() != null) {
+            binding.setQqNickname(request.getQqNickname());
+        }
+        if (request.getStudentId() != null) {
+            binding.setStudentId(request.getStudentId());
+        }
+        if (request.getName() != null) {
+            binding.setName(request.getName());
+        }
+        if (request.getSchool() != null) {
+            binding.setSchool(request.getSchool());
+        }
+        if (request.getGrade() != null) {
+            binding.setGrade(request.getGrade());
+        }
+        if (request.getCollege() != null) {
+            binding.setCollege(request.getCollege());
+        }
+        if (request.getMajor() != null) {
+            binding.setMajor(request.getMajor());
+        }
+        if (request.getIsMember() != null) {
+            binding.setIsMember(request.getIsMember());
+        }
+        if (request.getPosition() != null) {
+            binding.setPosition(request.getPosition());
+        }
+
+        playerBindingRepository.save(binding);
+    }
+
+    /**
+     * QQ Bot 专用：查询玩家扩展信息。
+     * @param qqId QQ ID
+     * @param mcName MC 玩家名称
+     * @param name 姓名
+     * @param studentId 学号
+     * @return PlayerBinding 记录
+     * @throws BindingException 如果找不到记录
+     */
+    public PlayerBinding getPlayerInfo(String qqId, String mcName, String name, Integer studentId) throws BindingException {
+        if (qqId != null && !qqId.isEmpty()) {
+            return playerBindingRepository.findByQqId(qqId)
+                    .orElseThrow(BindingException::qqidNotBound);
+        }
+
+        if (mcName != null && !mcName.isEmpty()) {
+            return playerBindingRepository.findById(mcName)
+                    .orElseThrow(BindingException::qqidNotBound); // 使用 qqidNotBound 统一表示找不到
+        }
+
+        if (name != null && !name.isEmpty()) {
+            return playerBindingRepository.findByName(name)
+                    .orElseThrow(BindingException::qqidNotBound);
+        }
+
+        if (studentId != null) {
+            return playerBindingRepository.findByStudentId(studentId)
+                    .orElseThrow(BindingException::qqidNotBound);
+        }
+
+        throw BindingException.invalidData();
     }
 }

@@ -4,6 +4,7 @@ import com.qq.mc.auth.dto.BindingStatusResponse;
 import com.qq.mc.auth.dto.VerifyRequest;
 import com.qq.mc.auth.entity.BindingCode;
 import com.qq.mc.auth.entity.PlayerBinding;
+import com.qq.mc.auth.exception.BindingException;
 import com.qq.mc.auth.repository.BindingCodeRepository;
 import com.qq.mc.auth.repository.PlayerBindingRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -105,10 +106,9 @@ public class BindingServiceTest {
         // 模拟绑定码不存在
         when(bindingCodeRepository.findByCode(TEST_CODE)).thenReturn(Optional.empty());
 
-        boolean result = bindingService.verifyAndBind(request);
-
-        // 验证结果
-        assertFalse(result);
+        // 验证结果：应抛出 INVALID_CODE 异常
+        BindingException exception = assertThrows(BindingException.class, () -> bindingService.verifyAndBind(request));
+        assertEquals("INVALID_CODE", exception.getErrorCode());
         verify(playerBindingRepository, never()).save(any(PlayerBinding.class));
     }
 
@@ -122,10 +122,9 @@ public class BindingServiceTest {
         BindingCode expiredCode = new BindingCode(1L, TEST_CODE, MC_NAME, LocalDateTime.now().minusMinutes(1));
         when(bindingCodeRepository.findByCode(TEST_CODE)).thenReturn(Optional.of(expiredCode));
 
-        boolean result = bindingService.verifyAndBind(request);
-
-        // 验证结果
-        assertFalse(result);
+        // 验证结果：应抛出 INVALID_CODE 异常
+        BindingException exception = assertThrows(BindingException.class, () -> bindingService.verifyAndBind(request));
+        assertEquals("INVALID_CODE", exception.getErrorCode());
         // 验证过期码被删除
         verify(bindingCodeRepository, times(1)).delete(expiredCode);
         verify(playerBindingRepository, never()).save(any(PlayerBinding.class));
@@ -145,10 +144,31 @@ public class BindingServiceTest {
         PlayerBinding existingBinding = new PlayerBinding("OtherMC", QQ_ID, LocalDateTime.now());
         when(playerBindingRepository.findByQqId(QQ_ID)).thenReturn(Optional.of(existingBinding));
 
-        boolean result = bindingService.verifyAndBind(request);
+        // 验证结果：应抛出 QQID_ALREADY_BOUND 异常
+        BindingException exception = assertThrows(BindingException.class, () -> bindingService.verifyAndBind(request));
+        assertEquals("QQID_ALREADY_BOUND", exception.getErrorCode());
+        // 验证临时码被删除
+        verify(bindingCodeRepository, times(1)).delete(validCode);
+        verify(playerBindingRepository, never()).save(any(PlayerBinding.class));
+    }
 
-        // 验证结果
-        assertFalse(result);
+    @Test
+    void verifyAndBind_McIdAlreadyBound() {
+        VerifyRequest request = new VerifyRequest();
+        request.setCode(TEST_CODE);
+        request.setQqId(QQ_ID);
+
+        // 模拟绑定码有效
+        BindingCode validCode = new BindingCode(1L, TEST_CODE, MC_NAME, LocalDateTime.now().plusMinutes(1));
+        when(bindingCodeRepository.findByCode(TEST_CODE)).thenReturn(Optional.of(validCode));
+
+        // 模拟 MC ID 已被永久绑定
+        when(playerBindingRepository.existsById(MC_NAME)).thenReturn(true);
+
+        // 验证结果：应抛出 MCID_ALREADY_BOUND 异常
+        BindingException exception = assertThrows(BindingException.class, () -> bindingService.verifyAndBind(request));
+        assertEquals("MCID_ALREADY_BOUND", exception.getErrorCode());
+
         // 验证临时码被删除
         verify(bindingCodeRepository, times(1)).delete(validCode);
         verify(playerBindingRepository, never()).save(any(PlayerBinding.class));
@@ -164,13 +184,14 @@ public class BindingServiceTest {
         BindingCode validCode = new BindingCode(1L, TEST_CODE, MC_NAME, LocalDateTime.now().plusMinutes(1));
         when(bindingCodeRepository.findByCode(TEST_CODE)).thenReturn(Optional.of(validCode));
 
+        // 模拟 MC ID 未被绑定
+        when(playerBindingRepository.existsById(MC_NAME)).thenReturn(false);
+        
         // 模拟 QQ ID 未被绑定
         when(playerBindingRepository.findByQqId(QQ_ID)).thenReturn(Optional.empty());
 
-        boolean result = bindingService.verifyAndBind(request);
-
-        // 验证结果
-        assertTrue(result);
+        // 执行绑定
+        assertDoesNotThrow(() -> bindingService.verifyAndBind(request));
 
         // 验证永久绑定被保存
         verify(playerBindingRepository, times(1)).save(any(PlayerBinding.class));

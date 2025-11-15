@@ -49,6 +49,15 @@ java -jar target/AuthwithQQ-0.0.1-SNAPSHOT.jar
 | `mcName` | String | MC 玩家名称 | 主键 |
 | `qqId` | String | QQ ID | |
 | `bindDate` | LocalDateTime | 绑定时间 | |
+| `qqNickname` | String | QQ 昵称 | 可选 |
+| `studentId` | Integer | 学号 (整数型) | 可选 |
+| `name` | String | 姓名 | 可选 |
+| `school` | String | 学校 | 可选 |
+| `grade` | String | 年级 | 可选 |
+| `college` | String | 学院 | 可选 |
+| `major` | String | 专业 | 可选 |
+| `isMember` | Boolean | 是否是成员 (布尔值) | 可选 |
+| `position` | String | 职位 | 可选 |
 
 ### 2. BindingCode (临时绑定码)
 
@@ -123,6 +132,44 @@ curl -X POST "http://localhost:8080/api/verifyAndBind" \
 *   **响应:**
     *   **成功 (200 OK):** `{"success": true}`
     *   **失败 (400 Bad Request):** `{"success": false}` (原因可能是 code 无效/过期，或 QQ ID 已被绑定)
+
+### 3. QQ Bot 专用：更新玩家扩展信息
+
+允许 QQ 机器人更新已绑定玩家的扩展信息字段。请求体中可以部分提供字段，未提供的字段不会被修改。
+
+*   **路径:** `POST /api/updatePlayerInfo`
+*   **请求体 (JSON):**
+    *   必须包含 `qqId`。其他字段可选。
+
+```json
+{
+  "qqId": "123456789",
+  "name": "张三",
+  "studentId": 20210001,
+  "isMember": true
+}
+```
+
+*   **响应:**
+    *   **成功 (200 OK):** 空响应体
+    *   **失败 (404 Not Found):** `{"success": false, "errorCode": "QQID_NOT_BOUND"}`
+    *   **失败 (400 Bad Request):** `{"success": false, "errorCode": "INVALID_DATA"}` (如缺少 qqId)
+
+### 4. QQ Bot 专用：查询玩家扩展信息
+
+通过 `qqId` 或 `mcName` 或 `name` 或 `studentId` 查询玩家的完整绑定记录和所有扩展信息。
+
+*   **路径:** `GET /api/getPlayerInfo`
+*   **参数:**
+    *   `qqId` (Query Parameter, 可选): QQ ID
+    *   `mcName` (Query Parameter, 可选): MC 玩家名称
+    *   `name` (Query Parameter, 可选): 姓名
+    *   `studentId` (Query Parameter, 可选): 学号 (整数型)
+    *   **注意:** 必须至少提供一个查询参数。
+*   **响应 (JSON):**
+    *   **成功 (200 OK):** 返回完整的 `PlayerBinding` 记录 JSON。
+    *   **失败 (404 Not Found):** `{"success": false, "errorCode": "QQID_NOT_BOUND"}`
+    *   **失败 (400 Bad Request):** `{"success": false, "errorCode": "INVALID_DATA"}` (如未提供任何查询参数)
 
 ## 服务器通知机制 (轮询模式)
 
