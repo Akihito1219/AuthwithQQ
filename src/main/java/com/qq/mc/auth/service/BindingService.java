@@ -182,17 +182,20 @@ public class BindingService {
 
     /**
      * 管理功能：添加单个绑定记录。
-     * @param mcName MC 玩家名称
-     * @param qqId QQ ID
+     * @param binding 包含所有字段的 PlayerBinding 对象
      * @return 添加是否成功
      */
     @Transactional
-    public boolean addBinding(String mcName, String qqId) {
+    public boolean addBinding(PlayerBinding binding) {
+        String mcName = binding.getMcName();
+        String qqId = binding.getQqId();
+
         if (playerBindingRepository.existsById(mcName) || playerBindingRepository.findByQqId(qqId).isPresent()) {
             return false; // MC Name 或 QQ ID 已存在
         }
-        PlayerBinding newBinding = new PlayerBinding(mcName, qqId, LocalDateTime.now());
-        playerBindingRepository.save(newBinding);
+        
+        binding.setBindDate(LocalDateTime.now());
+        playerBindingRepository.save(binding);
         return true;
     }
 
@@ -234,20 +237,24 @@ public class BindingService {
     }
 
     /**
-     * 管理功能：更新绑定记录，支持修改 MC 玩家名和 QQ ID。
+     * 管理功能：更新绑定记录，支持修改 MC 玩家名、QQ ID 和所有扩展字段。
      * 如果 oldMcName != newMcName，则删除旧记录并创建新记录。
      * @param oldMcName 旧的 MC 玩家名称 (主键)
-     * @param newMcName 新的 MC 玩家名称
-     * @param newQqId 新的 QQ ID
+     * @param updatedBinding 包含所有更新字段的 PlayerBinding 对象
      * @return 更新是否成功
      */
     @Transactional
-    public boolean updateBindingFull(String oldMcName, String newMcName, String newQqId) {
-        Optional<PlayerBinding> existingBinding = playerBindingRepository.findById(oldMcName);
+    public boolean updateBindingFull(String oldMcName, PlayerBinding updatedBinding) {
+        String newMcName = updatedBinding.getMcName();
+        String newQqId = updatedBinding.getQqId();
+
+        Optional<PlayerBinding> existingBindingOpt = playerBindingRepository.findById(oldMcName);
         
-        if (existingBinding.isEmpty()) {
+        if (existingBindingOpt.isEmpty()) {
             return false; // 旧记录不存在
         }
+        
+        PlayerBinding existingBinding = existingBindingOpt.get();
 
         // 1. 检查新的 QQ ID 是否已被其他玩家占用 (排除当前玩家)
         Optional<PlayerBinding> qqIdConflict = playerBindingRepository.findByQqId(newQqId);
@@ -262,16 +269,25 @@ public class BindingService {
             }
             // 删除旧记录
             playerBindingRepository.deleteById(oldMcName);
+            
+            // 插入新记录 (包含所有更新字段)
+            updatedBinding.setBindDate(existingBinding.getBindDate()); // 保持原始绑定日期
+            playerBindingRepository.save(updatedBinding);
         } else {
-            // 如果 MC Name 没变，但 QQ ID 没变，则无需操作
-            if (existingBinding.get().getQqId().equals(newQqId)) {
-                return true;
-            }
+            // MC Name 没变，更新现有记录
+            existingBinding.setQqId(newQqId);
+            existingBinding.setQqNickname(updatedBinding.getQqNickname());
+            existingBinding.setStudentId(updatedBinding.getStudentId());
+            existingBinding.setName(updatedBinding.getName());
+            existingBinding.setSchool(updatedBinding.getSchool());
+            existingBinding.setGrade(updatedBinding.getGrade());
+            existingBinding.setCollege(updatedBinding.getCollege());
+            existingBinding.setMajor(updatedBinding.getMajor());
+            existingBinding.setIsMember(updatedBinding.getIsMember());
+            existingBinding.setPosition(updatedBinding.getPosition());
+            
+            playerBindingRepository.save(existingBinding);
         }
-
-        // 3. 插入或更新新记录
-        PlayerBinding newBinding = new PlayerBinding(newMcName, newQqId, LocalDateTime.now());
-        playerBindingRepository.save(newBinding);
         
         return true;
     }

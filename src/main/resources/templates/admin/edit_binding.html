@@ -27,6 +27,33 @@
         <label for="newQqId">QQ ID:</label>
         <input type="text" id="newQqId" name="newQqId" th:value="*{qqId}" required>
 
+        <label for="qqNickname">QQ 昵称:</label>
+        <input type="text" id="qqNickname" name="qqNickname" th:value="*{qqNickname}">
+
+        <label for="studentId">学号 (整数):</label>
+        <input type="text" id="studentId" name="studentId" th:value="*{studentId}" pattern="[0-9]*" title="请输入整数">
+
+        <label for="name">姓名:</label>
+        <input type="text" id="name" name="name" th:value="*{name}">
+
+        <label for="school">学校:</label>
+        <input type="text" id="school" name="school" th:value="*{school}">
+
+        <label for="grade">年级:</label>
+        <input type="text" id="grade" name="grade" th:value="*{grade}">
+
+        <label for="college">学院:</label>
+        <input type="text" id="college" name="college" th:value="*{college}">
+
+        <label for="major">专业:</label>
+        <input type="text" id="major" name="major" th:value="*{major}">
+
+        <label for="isMember">是否是成员 (true/false):</label>
+        <input type="text" id="isMember" name="isMember" th:value="*{isMember}" placeholder="true 或 false">
+
+        <label for="position">职位:</label>
+        <input type="text" id="position" name="position" th:value="*{position}">
+
         <button type="submit">更新绑定</button>
     </form>
 

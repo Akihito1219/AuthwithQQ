@@ -43,6 +43,11 @@
                 <th>序号</th>
                 <th>MC 玩家名称</th>
                 <th>QQ ID</th>
+                <th>QQ 昵称</th>
+                <th>姓名</th>
+                <th>学号</th>
+                <th>学校/学院/专业/年级</th>
+                <th>成员/职位</th>
                 <th>绑定日期</th>
                 <th>操作</th>
             </tr>
@@ -52,6 +57,11 @@
                 <td th:text="${iterStat.index + 1}">1</td>
                 <td th:text="${binding.mcName}">PlayerName</td>
                 <td th:text="${binding.qqId}">123456789</td>
+                <td th:text="${binding.qqNickname}">QQ Nickname</td>
+                <td th:text="${binding.name}">Name</td>
+                <td th:text="${binding.studentId}">123456</td>
+                <td th:text="${binding.school} + '/' + ${binding.college} + '/' + ${binding.major} + '/' + ${binding.grade}">School/College/Major/Grade</td>
+                <td th:text="${binding.isMember} ? '是' : '否' + '/' + ${binding.position}">Yes/Position</td>
                 <td th:text="${#temporals.format(binding.bindDate, 'yyyy-MM-dd HH:mm:ss')}">2023-01-01 10:00:00</td>
                 <td>
                     <!-- 修改按钮 -->

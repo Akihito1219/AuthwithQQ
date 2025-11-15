@@ -83,9 +83,39 @@ public class AdminController {
     @PostMapping("/bindings/add/single")
     public String addBinding(@RequestParam("mcName") String mcName,
                              @RequestParam("qqId") String qqId,
+                             @RequestParam(value = "qqNickname", required = false) String qqNickname,
+                             @RequestParam(value = "studentId", required = false) String studentIdStr,
+                             @RequestParam(value = "name", required = false) String name,
+                             @RequestParam(value = "school", required = false) String school,
+                             @RequestParam(value = "grade", required = false) String grade,
+                             @RequestParam(value = "college", required = false) String college,
+                             @RequestParam(value = "major", required = false) String major,
+                             @RequestParam(value = "isMember", required = false) String isMemberStr,
+                             @RequestParam(value = "position", required = false) String position,
                              RedirectAttributes redirectAttributes) {
         
-        boolean success = bindingService.addBinding(mcName, qqId);
+        PlayerBinding newBinding = new PlayerBinding(mcName, qqId, null);
+        newBinding.setQqNickname(qqNickname);
+        newBinding.setName(name);
+        newBinding.setSchool(school);
+        newBinding.setGrade(grade);
+        newBinding.setCollege(college);
+        newBinding.setMajor(major);
+        newBinding.setPosition(position);
+
+        try {
+            if (studentIdStr != null && !studentIdStr.isEmpty()) {
+                newBinding.setStudentId(Integer.parseInt(studentIdStr));
+            }
+            if (isMemberStr != null && !isMemberStr.isEmpty()) {
+                newBinding.setIsMember(Boolean.parseBoolean(isMemberStr));
+            }
+        } catch (NumberFormatException e) {
+            redirectAttributes.addFlashAttribute("error", "新增失败，学号或是否成员格式不正确。");
+            return "redirect:/admin/bindings";
+        }
+
+        boolean success = bindingService.addBinding(newBinding);
         
         if (success) {
             redirectAttributes.addFlashAttribute("message", "成功新增绑定: " + mcName + " / " + qqId);
@@ -155,9 +185,39 @@ public class AdminController {
     public String updateBindingFull(@RequestParam("oldMcName") String oldMcName,
                                     @RequestParam("newMcName") String newMcName,
                                     @RequestParam("newQqId") String newQqId,
+                                    @RequestParam(value = "qqNickname", required = false) String qqNickname,
+                                    @RequestParam(value = "studentId", required = false) String studentIdStr,
+                                    @RequestParam(value = "name", required = false) String name,
+                                    @RequestParam(value = "school", required = false) String school,
+                                    @RequestParam(value = "grade", required = false) String grade,
+                                    @RequestParam(value = "college", required = false) String college,
+                                    @RequestParam(value = "major", required = false) String major,
+                                    @RequestParam(value = "isMember", required = false) String isMemberStr,
+                                    @RequestParam(value = "position", required = false) String position,
                                     RedirectAttributes redirectAttributes) {
         
-        boolean success = bindingService.updateBindingFull(oldMcName, newMcName, newQqId);
+        PlayerBinding updatedBinding = new PlayerBinding(newMcName, newQqId, null);
+        updatedBinding.setQqNickname(qqNickname);
+        updatedBinding.setName(name);
+        updatedBinding.setSchool(school);
+        updatedBinding.setGrade(grade);
+        updatedBinding.setCollege(college);
+        updatedBinding.setMajor(major);
+        updatedBinding.setPosition(position);
+
+        try {
+            if (studentIdStr != null && !studentIdStr.isEmpty()) {
+                updatedBinding.setStudentId(Integer.parseInt(studentIdStr));
+            }
+            if (isMemberStr != null && !isMemberStr.isEmpty()) {
+                updatedBinding.setIsMember(Boolean.parseBoolean(isMemberStr));
+            }
+        } catch (NumberFormatException e) {
+            redirectAttributes.addFlashAttribute("error", "更新失败，学号或是否成员格式不正确。");
+            return "redirect:/admin/bindings";
+        }
+
+        boolean success = bindingService.updateBindingFull(oldMcName, updatedBinding);
         
         if (success) {
             redirectAttributes.addFlashAttribute("message", "成功更新绑定记录: " + oldMcName + " -> " + newMcName + " / " + newQqId);
