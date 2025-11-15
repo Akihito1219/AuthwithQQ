@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>新增绑定记录</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        .form-container { display: flex; gap: 40px; margin-top: 20px; }
+        .form-box { padding: 20px; border: 1px solid #ccc; border-radius: 5px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input[type="text"], textarea { width: 100%; padding: 8px; margin-bottom: 10px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 3px; }
+        textarea { height: 150px; resize: vertical; }
+        button { padding: 10px 15px; background-color: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background-color: #1e7e34; }
+        .back-link { display: block; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>新增绑定记录</h1>
+
+    <div class="form-container">
+        <!-- 单个新增 -->
+        <div class="form-box">
+            <h2>单个新增</h2>
+            <form th:action="@{/admin/bindings/add/single}" method="post">
+                <label for="mcName">MC 玩家名称:</label>
+                <input type="text" id="mcName" name="mcName" required>
+
+                <label for="qqId">QQ ID:</label>
+                <input type="text" id="qqId" name="qqId" required>
+
+                <button type="submit">新增单个绑定</button>
+            </form>
+        </div>
+
+        <!-- 批量新增 -->
+        <div class="form-box">
+            <h2>批量新增 (MC玩家名,QQ ID)</h2>
+            <p>每行输入一个绑定记录，格式为：<code>MC玩家名,QQID</code></p>
+            <form th:action="@{/admin/bindings/add/batch}" method="post">
+                <label for="batchData">批量数据:</label>
+                <textarea id="batchData" name="batchData" required placeholder="例如:&#10;PlayerA,123456789&#10;PlayerB,987654321"></textarea>
+
+                <button type="submit">批量新增绑定</button>
+            </form>
+        </div>
+    </div>
+
+    <a th:href="@{/admin/bindings}" class="back-link">返回绑定列表</a>
+
+</body>
+</html>

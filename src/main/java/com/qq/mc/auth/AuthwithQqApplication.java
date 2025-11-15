@@ -3,6 +3,7 @@ package com.qq.mc.auth;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.context.annotation.ComponentScan;
 
 import java.io.File;
 import java.io.IOException;
@@ -14,6 +15,7 @@ import org.slf4j.LoggerFactory;
 
 @SpringBootApplication
 @EnableAsync
+@ComponentScan("com.qq.mc.auth")
 public class AuthwithQqApplication {
 
     private static final Logger log = LoggerFactory.getLogger(AuthwithQqApplication.class);

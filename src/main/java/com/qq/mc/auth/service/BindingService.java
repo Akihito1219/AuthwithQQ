@@ -151,4 +151,121 @@ public class BindingService {
 
         return code;
     }
+
+    /**
+     * 管理功能：获取所有玩家绑定记录。
+     * @return 所有 PlayerBinding 列表
+     */
+    public java.util.List<PlayerBinding> getAllBindings() {
+        return playerBindingRepository.findAll();
+    }
+
+    /**
+     * 管理功能：根据 MC 玩家名或 QQ ID 模糊搜索绑定记录。
+     * @param query 搜索关键词
+     * @return 匹配的 PlayerBinding 列表
+     */
+    public java.util.List<PlayerBinding> searchBindings(String query) {
+        if (query == null || query.trim().isEmpty()) {
+            return playerBindingRepository.findAll();
+        }
+        String searchParam = "%" + query.trim() + "%";
+        return playerBindingRepository.findByMcNameLikeIgnoreCaseOrQqIdLike(searchParam, searchParam);
+    }
+
+    /**
+     * 管理功能：添加单个绑定记录。
+     * @param mcName MC 玩家名称
+     * @param qqId QQ ID
+     * @return 添加是否成功
+     */
+    @Transactional
+    public boolean addBinding(String mcName, String qqId) {
+        if (playerBindingRepository.existsById(mcName) || playerBindingRepository.findByQqId(qqId).isPresent()) {
+            return false; // MC Name 或 QQ ID 已存在
+        }
+        PlayerBinding newBinding = new PlayerBinding(mcName, qqId, LocalDateTime.now());
+        playerBindingRepository.save(newBinding);
+        return true;
+    }
+
+    /**
+     * 管理功能：批量添加绑定记录。
+     * @param bindings 待添加的 PlayerBinding 列表
+     * @return 成功添加的数量
+     */
+    @Transactional
+    public int batchAddBindings(java.util.List<PlayerBinding> bindings) {
+        int successCount = 0;
+        for (PlayerBinding binding : bindings) {
+            // 检查冲突
+            if (!playerBindingRepository.existsById(binding.getMcName()) && playerBindingRepository.findByQqId(binding.getQqId()).isEmpty()) {
+                binding.setBindDate(LocalDateTime.now());
+                playerBindingRepository.save(binding);
+                successCount++;
+            }
+        }
+        return successCount;
+    }
+
+    /**
+     * 管理功能：根据 MC 玩家名称删除绑定记录（解绑）。
+     * @param mcName MC 玩家名称
+     */
+    @Transactional
+    public void deleteBinding(String mcName) {
+        playerBindingRepository.deleteById(mcName);
+    }
+
+    /**
+     * 管理功能：根据 MC 玩家名称获取绑定记录。
+     * @param mcName MC 玩家名称
+     * @return PlayerBinding 记录
+     */
+    public Optional<PlayerBinding> getBindingByMcName(String mcName) {
+        return playerBindingRepository.findById(mcName);
+    }
+
+    /**
+     * 管理功能：更新绑定记录，支持修改 MC 玩家名和 QQ ID。
+     * 如果 oldMcName != newMcName，则删除旧记录并创建新记录。
+     * @param oldMcName 旧的 MC 玩家名称 (主键)
+     * @param newMcName 新的 MC 玩家名称
+     * @param newQqId 新的 QQ ID
+     * @return 更新是否成功
+     */
+    @Transactional
+    public boolean updateBindingFull(String oldMcName, String newMcName, String newQqId) {
+        Optional<PlayerBinding> existingBinding = playerBindingRepository.findById(oldMcName);
+        
+        if (existingBinding.isEmpty()) {
+            return false; // 旧记录不存在
+        }
+
+        // 1. 检查新的 QQ ID 是否已被其他玩家占用 (排除当前玩家)
+        Optional<PlayerBinding> qqIdConflict = playerBindingRepository.findByQqId(newQqId);
+        if (qqIdConflict.isPresent() && !qqIdConflict.get().getMcName().equals(oldMcName)) {
+            return false; // QQ ID 冲突
+        }
+
+        // 2. 如果 MC Name 发生变化，检查新 MC Name 是否已被占用
+        if (!oldMcName.equals(newMcName)) {
+            if (playerBindingRepository.existsById(newMcName)) {
+                return false; // 新 MC Name 冲突
+            }
+            // 删除旧记录
+            playerBindingRepository.deleteById(oldMcName);
+        } else {
+            // 如果 MC Name 没变，但 QQ ID 没变，则无需操作
+            if (existingBinding.get().getQqId().equals(newQqId)) {
+                return true;
+            }
+        }
+
+        // 3. 插入或更新新记录
+        PlayerBinding newBinding = new PlayerBinding(newMcName, newQqId, LocalDateTime.now());
+        playerBindingRepository.save(newBinding);
+        
+        return true;
+    }
 }

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>MC-QQ 绑定管理</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .message { padding: 10px; margin-bottom: 15px; border-radius: 5px; }
+        .success { background-color: #d4edda; color: #155724; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+        .action-form { display: inline; }
+    </style>
+</head>
+<body>
+    <h1>MC-QQ 绑定管理列表</h1>
+
+    <p>
+        <a th:href="@{/admin/bindings/add}">新增绑定记录 (单个/批量)</a> |
+        <a th:href="@{/admin/bindings/export}">导出 CSV</a>
+    </p>
+
+    <div th:if="${message}" class="message success">
+        <p th:text="${message}"></p>
+    </div>
+    <div th:if="${error}" class="message error">
+        <p th:text="${error}"></p>
+    </div>
+
+    <!-- 搜索表单 -->
+    <form th:action="@{/admin/bindings}" method="get" style="margin-bottom: 20px;">
+        <input type="text" name="query" th:value="${query}" placeholder="搜索 MC 玩家名或 QQ ID" style="padding: 5px; width: 250px;">
+        <button type="submit" style="padding: 5px 10px; background-color: #007bff; color: white; border: none; border-radius: 3px;">搜索</button>
+        <a th:href="@{/admin/bindings}" style="margin-left: 10px;">重置</a>
+    </form>
+
+    <table>
+        <thead>
+            <tr>
+                <th>序号</th>
+                <th>MC 玩家名称</th>
+                <th>QQ ID</th>
+                <th>绑定日期</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr th:each="binding, iterStat : ${bindings}">
+                <td th:text="${iterStat.index + 1}">1</td>
+                <td th:text="${binding.mcName}">PlayerName</td>
+                <td th:text="${binding.qqId}">123456789</td>
+                <td th:text="${#temporals.format(binding.bindDate, 'yyyy-MM-dd HH:mm:ss')}">2023-01-01 10:00:00</td>
+                <td>
+                    <!-- 修改按钮 -->
+                    <a th:href="@{/admin/bindings/edit/{mcName}(mcName=${binding.mcName})}">修改</a>
+                    
+                    <!-- 删除表单 -->
+                    <form th:action="@{/admin/bindings/delete/{mcName}(mcName=${binding.mcName})}" method="post" class="action-form" onsubmit="return confirm('确定要解绑玩家 ' + this.mcName.value + ' 吗?');">
+                        <input type="hidden" name="mcName" th:value="${binding.mcName}" />
+                        <button type="submit">删除/解绑</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    
+    <div th:if="${#lists.isEmpty(bindings)}">
+        <p>目前没有绑定记录。</p>
+    </div>
+
+</body>
+</html>
