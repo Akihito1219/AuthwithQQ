@@ -16,6 +16,11 @@ public class PlayerInfoUpdateRequest {
     private String qqId;
 
     /**
+     * MC 玩家名称 (用于在未绑定时创建记录)
+     */
+    private String mcName;
+
+    /**
      * QQ 昵称
      */
     private String qqNickname;

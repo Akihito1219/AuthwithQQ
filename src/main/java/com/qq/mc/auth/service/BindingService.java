@@ -303,8 +303,28 @@ public class BindingService {
             throw BindingException.invalidData();
         }
 
-        PlayerBinding binding = playerBindingRepository.findByQqId(request.getQqId())
-                .orElseThrow(BindingException::qqidNotBound);
+        Optional<PlayerBinding> bindingOpt = playerBindingRepository.findByQqId(request.getQqId());
+        PlayerBinding binding;
+
+        if (bindingOpt.isPresent()) {
+            // 1. 记录已存在，执行更新
+            binding = bindingOpt.get();
+        } else {
+            // 2. 记录不存在，检查是否可以创建新记录 (需要 mcName)
+            String mcName = request.getMcName();
+            if (mcName == null || mcName.isEmpty()) {
+                // 缺少 mcName，无法创建新记录，抛出未绑定异常
+                throw BindingException.qqidNotBound();
+            }
+
+            // 3. 检查 mcName 是否已被占用 (防止冲突)
+            if (playerBindingRepository.existsById(mcName)) {
+                throw BindingException.mcidAlreadyBound();
+            }
+
+            // 4. 创建新记录
+            binding = new PlayerBinding(mcName, request.getQqId(), LocalDateTime.now());
+        }
 
         // 仅更新非空字段
         if (request.getQqNickname() != null) {
